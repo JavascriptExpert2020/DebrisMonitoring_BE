@@ -1,12 +1,13 @@
 const multer = require("multer");
 
 const notFound = (req, res, next) => {
-  res.status(404).json({ success: false, message: `Route not found: ${req.originalUrl}` });
+  res
+    .status(404)
+    .json({ success: false, message: `Route not found: ${req.originalUrl}` });
 };
 
 const humanize = (columnName) => (columnName || "value").replace(/_/g, " ");
 
-/** Translates a Multer/S3-upload error into a clean {status, message} pair, or null if it isn't one. */
 const translateUploadError = (err) => {
   if (err instanceof multer.MulterError) {
     if (err.code === "LIMIT_FILE_SIZE") {
@@ -39,13 +40,19 @@ const translateSequelizeError = (err) => {
   }
 
   if (err.name === "SequelizeForeignKeyConstraintError") {
-    return { status: 400, message: "One of the referenced records does not exist" };
+    return {
+      status: 400,
+      message: "One of the referenced records does not exist",
+    };
   }
 
   if (err.name === "SequelizeDatabaseError") {
     const original = err.original?.message || err.parent?.message || "";
     if (/invalid input value for enum/i.test(original)) {
-      return { status: 400, message: "Invalid value provided for one of the fields" };
+      return {
+        status: 400,
+        message: "Invalid value provided for one of the fields",
+      };
     }
     if (/invalid input syntax/i.test(original)) {
       return { status: 400, message: "One of the fields has an invalid value" };
@@ -59,7 +66,10 @@ const errorHandler = (err, req, res, next) => {
   console.error(err.stack);
 
   const translated = translateSequelizeError(err) || translateUploadError(err);
-  const statusCode = translated?.status || err.status || (res.statusCode !== 200 ? res.statusCode : 500);
+  const statusCode =
+    translated?.status ||
+    err.status ||
+    (res.statusCode !== 200 ? res.statusCode : 500);
   const message = translated?.message || err.message || "Internal Server Error";
 
   res.status(statusCode).json({ success: false, message });
